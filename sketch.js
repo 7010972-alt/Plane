@@ -1,14 +1,27 @@
 // making a game with p5.js
+
+//text Holders
+let countdownDiv;
+let edgeClip = false;
+
+let maxTime = 30;
+let Timeleft = maxTime;
+
+let itImageHolder;
+let ItImage = "Assets/EvilFace.png";
+
 let tagTimer = 0;
 let tagDowntime = 1000; // 1 second
 
 let Width = 0;
 let Height = 0;
 
-let ItPlayer = 1;
+let playerSpace = 100;
 
 let players = [];
 let playerAmount = 2;
+
+let ItPlayer = Math.floor(Math.random() * playerAmount) + 1;;
 
 let playerInfo;
 
@@ -43,8 +56,9 @@ class Player {
         this.color = "grey";
       }
       else {
-        this.color = "white";
+        this.color = color(...playerInfo[`Ply${this.Number}`].color);
       }
+
       this.max_speed = MAXIT_SPEED;
     }
     else {
@@ -80,6 +94,13 @@ class Player {
   update() {
 
     //if going diagonally, reduce speed by 1/sqrt(2)
+
+    //if edge clipping is not enabled, then the player should not be able to move outside of the canvas
+    if (!edgeClip) {
+      this.x = constrain(this.x, this.radius, width - this.radius);
+      this.y = constrain(this.y, this.radius, height - this.radius);
+    }
+
     if ((keyIsDown(this.Left) || keyIsDown(this.Right)) && (keyIsDown(this.Up) || keyIsDown(this.Down))) {
       this.speed = this.OriginalSpeed / Math.sqrt(2);
     }
@@ -122,13 +143,91 @@ class Player {
       this.velocity[1] += DECELERATION;
     }
   }
+
+  edgeClip() {
+    if (edgeClip) {
+      if (this.x + this.radius < 0) {
+        this.x = width + this.radius;
+      }
+      else if (this.x - this.radius > width) {
+        this.x = 0 - this.radius;
+      }
+
+      if (this.y + this.radius < 0) {
+        this.y = height + this.radius;
+      }
+      else if (this.y - this.radius > height) {
+        this.y = 0 - this.radius;
+      }
+    }
+  }
+}
+
+function createItImage() {
+  itImageHolder = createImg(ItImage, "is it");
+  itImageHolder.size(STARTING_RADIUS * 1.5, STARTING_RADIUS * 1.5);
+  itImageHolder.style("position", "absolute");
+  itImageHolder.style("transform", "translate(-50%, -50%)");
+  itImageHolder.style("z-index", "1");
+  itImageHolder.position(width / 2, height / 2);
+}
+
+function updateItImage() {
+  for (let player of players) {
+    if (player.Number === ItPlayer) {
+      itImageHolder.position(player.x, player.y);
+    }
+  }
+}
+
+function createCountdownDiv() {
+  countdownDiv = createDiv("60");
+  countdownDiv.style("position", "absolute");
+  countdownDiv.style("transform", "translate(-50%, -50%)");
+  countdownDiv.style("z-index", "1");
+
+  countdownDiv.style("text-align", "center");
+  countdownDiv.style("font-size", "50px");
+  countdownDiv.style("color", "white");
+
+  countdownDiv.position(Width / 2, 50);
+};
+
+function updateCountdown() {
+  if (Timeleft >= -1) {
+    Timeleft -= deltaTime / 1000;
+    updateCountdownDiv(Math.ceil(Timeleft));
+  }
+
+  else {
+    restartGame();
+  }
+}
+
+function updateCountdownDiv(text) {
+  countdownDiv.html(text);
+}
+
+function restartGame() {
+  ItPlayer = Math.floor(Math.random() * playerAmount) + 1;
+  Timeleft = maxTime;
+
+  for (let i = 0; i < players.length; i++) {
+    players[i].x = playerInfo[`Ply${i + 1}`].X;
+    players[i].y = playerInfo[`Ply${i + 1}`].Y;
+    players[i].velocity = [0, 0];
+  }
 }
 
 async function setup() {
   createCanvas(windowWidth, windowHeight);
 
+  
   Width = windowWidth;
   Height = windowHeight;
+  
+  createCountdownDiv();
+  createItImage();
 
   playerInfo = {
     Ply1: {
@@ -137,8 +236,8 @@ async function setup() {
       Right: "d",
       Up: "w",
       Down: "s",
-      X: 100,
-      Y: Height / 2
+      X: playerSpace,
+      Y: Height - playerSpace
     },
     Ply2: {
       color: [255, 0, 0],
@@ -146,8 +245,26 @@ async function setup() {
       Right: "ArrowRight",
       Up: "ArrowUp",
       Down: "ArrowDown",
-      X: Width - 100,
-      Y: Height / 2
+      X: Width - playerSpace,
+      Y: playerSpace
+    },
+    Ply3: {
+      color: [0, 255, 0],
+      Left: "j",
+      Right: "l",
+      Up: "i",
+      Down: "k",
+      X: playerSpace,
+      Y: playerSpace
+    },
+    Ply4: {
+      color: [255, 255, 0],
+      Left: "4",
+      Right: "6",
+      Up: "8",
+      Down: "5",
+      X: Width - playerSpace,
+      Y: Height - playerSpace
     }
   };
 
@@ -158,7 +275,8 @@ async function setup() {
 }
 
 function draw() {
-  background(0);
+  //make background a custom color that is a hex color of #582222
+  background("#070707");
 
   // create a circle that acts as a player
   
@@ -166,5 +284,9 @@ function draw() {
     player.ItCheck();
     player.create();
     player.update();
+    player.edgeClip();
   }
+  updateCountdown();
+  updateCountdownDiv(Math.ceil(Timeleft));
+  updateItImage();
 }
