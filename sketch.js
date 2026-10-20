@@ -1,8 +1,7 @@
-// making a game with p5.js
-
 //text Holders
 let countdownDiv;
 let edgeClip = false;
+let dashes = false;
 
 let maxTime = 30;
 let Timeleft = maxTime;
@@ -11,15 +10,17 @@ let itImageHolder;
 let ItImage = "Assets/EvilFace.png";
 
 let tagTimer = 0;
-let tagDowntime = 1000; // 1 second
+let tagDowntime = 1000;
 
 let Width = 0;
 let Height = 0;
 
+let bouncePower = 1;
+
 let playerSpace = 100;
 
 let players = [];
-let playerAmount = 2;
+let playerAmount = 4;
 
 let ItPlayer = Math.floor(Math.random() * playerAmount) + 1;;
 
@@ -30,6 +31,8 @@ const MAX_SPEED = 5;
 const MAXIT_SPEED = 5.5;
 const STARTING_SPEED = 0.4;
 const STARTING_RADIUS = 50;
+const DASH_COOLDOWN = 1000;
+const DASH_SPEED = 2.25;
 
 
 
@@ -48,6 +51,9 @@ class Player {
     this.velocity = [0, 0];
     this.Number = Number;
     this.max_speed = MAX_SPEED;
+    this.current_max_speed = MAX_SPEED;
+    this.dashCooldown = 0;
+    this.keysPressed = 0;
   }
 
   ItCheck() {
@@ -92,23 +98,20 @@ class Player {
   }
 
   update() {
-
-    //if going diagonally, reduce speed by 1/sqrt(2)
-
-    //if edge clipping is not enabled, then the player should not be able to move outside of the canvas
-    if (!edgeClip) {
-      this.x = constrain(this.x, this.radius, width - this.radius);
-      this.y = constrain(this.y, this.radius, height - this.radius);
-    }
-
+    
     if ((keyIsDown(this.Left) || keyIsDown(this.Right)) && (keyIsDown(this.Up) || keyIsDown(this.Down))) {
       this.speed = this.OriginalSpeed / Math.sqrt(2);
+      this.current_max_speed = this.max_speed / Math.sqrt(2);
     }
     else {
       this.speed = this.OriginalSpeed;
-    }
 
-    if (!(keyIsDown(this.Left) && keyIsDown(this.Right)) && Math.abs(this.velocity[0]) < this.max_speed) {
+      if (this.current_max_speed < this.max_speed) {
+        this.current_max_speed += this.OriginalSpeed / 5;
+      }
+    }
+    
+    if (!(keyIsDown(this.Left) && keyIsDown(this.Right)) && Math.abs(this.velocity[0]) < this.current_max_speed) {
       if (keyIsDown(this.Left)) {
         this.velocity[0] += -this.speed;
       }
@@ -116,13 +119,46 @@ class Player {
         this.velocity[0] += this.speed;
       }
     }
-
-    if (!(keyIsDown(this.Up) && keyIsDown(this.Down)) && Math.abs(this.velocity[1]) < this.max_speed) {
+    
+    if (!(keyIsDown(this.Up) && keyIsDown(this.Down)) && Math.abs(this.velocity[1]) < this.current_max_speed) {
       if (keyIsDown(this.Up)) {
         this.velocity[1] += -this.speed;
       }
       if (keyIsDown(this.Down)) {
         this.velocity[1] += this.speed;
+      }
+    }
+    
+    if (dashes) {
+      this.keysPressed = 0;
+
+      if (keyIsDown(this.Left)) {
+        this.keysPressed++;
+      }
+
+      if (keyIsDown(this.Right)) {
+        this.keysPressed++;
+      }
+
+      if (keyIsDown(this.Down)) {
+        this.keysPressed++;
+      }
+
+      if (keyIsDown(this.Up)) {
+        this.keysPressed++;
+      }
+      //if 3 keys or more are pressed at a time, the player will double their velocity in both directions
+      if (this.keysPressed >= 3 && (millis() > this.dashCooldown || this.dashCooldown === 0)) {
+        let dashDirection = [0, 0];
+
+        //find the angle at which the ball is moving, if the ball is moving at 45% then dash direction would be [0.5, 0.5]
+        let angle = atan2(this.velocity[1], this.velocity[0]);
+        dashDirection[0] = cos(angle);
+        dashDirection[1] = sin(angle);
+
+        this.velocity[0] = DASH_SPEED * dashDirection[0] * this.max_speed;
+        this.velocity[1] = DASH_SPEED * dashDirection[1] * this.max_speed;
+        this.dashCooldown = millis() + DASH_COOLDOWN;
       }
     }
 
@@ -158,6 +194,25 @@ class Player {
       }
       else if (this.y - this.radius > height) {
         this.y = 0 - this.radius;
+      }
+    }
+    else {
+      if (this.x - this.radius < 0) {
+        this.x = this.radius;
+        this.velocity[0] = this.velocity[0] * -1 * bouncePower;
+      }
+      else if (this.x + this.radius > width) {
+        this.x = width - this.radius;
+        this.velocity[0] = this.velocity[0] * -1 * bouncePower;
+      }
+
+      if (this.y - this.radius < 0) {
+        this.y = this.radius;
+        this.velocity[1] = this.velocity[1] * -1 * bouncePower;
+      }
+      else if (this.y + this.radius > height) {
+        this.y = height - this.radius;
+        this.velocity[1] = this.velocity[1] * -1 * bouncePower;
       }
     }
   }
