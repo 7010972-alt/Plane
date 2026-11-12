@@ -1,7 +1,8 @@
 //text Holders
 let countdownDiv;
 let edgeClip = false;
-let dashes = false;
+let dashes = true;
+let trails = true;
 
 let maxTime = 30;
 let Timeleft = maxTime;
@@ -20,7 +21,9 @@ let bouncePower = 1;
 let playerSpace = 100;
 
 let players = [];
-let playerAmount = 4;
+let playerAmount = 2;
+
+let trailPos = [];
 
 let ItPlayer = Math.floor(Math.random() * playerAmount) + 1;;
 
@@ -31,13 +34,13 @@ const MAX_SPEED = 5;
 const MAXIT_SPEED = 5.5;
 const STARTING_SPEED = 0.4;
 const STARTING_RADIUS = 50;
-const DASH_COOLDOWN = 1000;
-const DASH_SPEED = 2.25;
+const DASH_COOLDOWN = 2500;
+const DASH_SPEED = 1.75;
 
 
 
 class Player {
-  constructor(x, y, radius, color, Left, Right, Up, Down, speed, Number) {
+  constructor(x, y, radius, color, Left, Right, Up, Down, Dash, speed, Number) {
     this.x = x;
     this.y = y;
     this.radius = radius;
@@ -46,6 +49,7 @@ class Player {
     this.Right = Right;
     this.Up = Up;
     this.Down = Down;
+    this.Dash = Dash;
     this.OriginalSpeed = speed;
     this.speed = speed;
     this.velocity = [0, 0];
@@ -54,6 +58,19 @@ class Player {
     this.current_max_speed = MAX_SPEED;
     this.dashCooldown = 0;
     this.keysPressed = 0;
+  }
+
+  AddTrail() {
+    let newcol = [0,0,0];
+
+    if (this.Number === 1) {
+      newcol[2] = 255;
+    }
+    else if (this.Number === 2) {
+      newcol[0] = 255;
+    }
+
+    trailPos.push([this.x, this.y, newcol, 255]);
   }
 
   ItCheck() {
@@ -130,25 +147,8 @@ class Player {
     }
     
     if (dashes) {
-      this.keysPressed = 0;
-
-      if (keyIsDown(this.Left)) {
-        this.keysPressed++;
-      }
-
-      if (keyIsDown(this.Right)) {
-        this.keysPressed++;
-      }
-
-      if (keyIsDown(this.Down)) {
-        this.keysPressed++;
-      }
-
-      if (keyIsDown(this.Up)) {
-        this.keysPressed++;
-      }
-      //if 3 keys or more are pressed at a time, the player will double their velocity in both directions
-      if (this.keysPressed >= 3 && (millis() > this.dashCooldown || this.dashCooldown === 0)) {
+      
+      if (keyIsDown(this.Dash) && (millis() > this.dashCooldown || this.dashCooldown === 0)) {
         let dashDirection = [0, 0];
 
         //find the angle at which the ball is moving, if the ball is moving at 45% then dash direction would be [0.5, 0.5]
@@ -291,6 +291,7 @@ async function setup() {
       Right: "d",
       Up: "w",
       Down: "s",
+      Dash: "z",
       X: playerSpace,
       Y: Height - playerSpace
     },
@@ -300,6 +301,7 @@ async function setup() {
       Right: "ArrowRight",
       Up: "ArrowUp",
       Down: "ArrowDown",
+      Dash: "x",
       X: Width - playerSpace,
       Y: playerSpace
     },
@@ -309,6 +311,7 @@ async function setup() {
       Right: "l",
       Up: "i",
       Down: "k",
+      Dash: "c",
       X: playerSpace,
       Y: playerSpace
     },
@@ -318,14 +321,36 @@ async function setup() {
       Right: "6",
       Up: "8",
       Down: "5",
+      Dash: "v",
       X: Width - playerSpace,
       Y: Height - playerSpace
     }
   };
 
   for (let i = 1; i <= playerAmount; i++) {
-    let player = new Player(playerInfo[`Ply${i}`].X, playerInfo[`Ply${i}`].Y, STARTING_RADIUS, color(...playerInfo[`Ply${i}`].color), playerInfo[`Ply${i}`].Left, playerInfo[`Ply${i}`].Right, playerInfo[`Ply${i}`].Up, playerInfo[`Ply${i}`].Down, STARTING_SPEED, i);
+    let player = new Player(playerInfo[`Ply${i}`].X, playerInfo[`Ply${i}`].Y, STARTING_RADIUS, color(...playerInfo[`Ply${i}`].color), playerInfo[`Ply${i}`].Left, playerInfo[`Ply${i}`].Right, playerInfo[`Ply${i}`].Up, playerInfo[`Ply${i}`].Down, playerInfo[`Ply${i}`].Dash, STARTING_SPEED, i);
     players.push(player);
+  }
+}
+
+function showTrails() {
+  if (trails) {
+    for (let i = 0; i < trailPos.length; i++) {
+      let x = trailPos[i][0];
+      let y = trailPos[i][1];
+      let col = trailPos[i][2];
+      let opac = trailPos[i][3];
+
+      trailPos[i][3] -= 15;
+
+      if (opac > 0) {
+        fill(col[0], col[1], col[2], opac);
+        ellipse(x, y, STARTING_RADIUS * 2);
+      }
+      else {
+        trailPos[i].splice;
+      }
+    }
   }
 }
 
@@ -334,12 +359,15 @@ function draw() {
   background("#070707");
 
   // create a circle that acts as a player
-  
+
+  showTrails();
+
   for (let player of players) {
     player.ItCheck();
     player.create();
     player.update();
     player.edgeClip();
+    player.AddTrail();
   }
   updateCountdown();
   updateCountdownDiv(Math.ceil(Timeleft));
