@@ -1,4 +1,5 @@
 //text Holders
+
 let countdownDiv;
 let edgeClip = false;
 let dashes = true;
@@ -36,8 +37,6 @@ const STARTING_SPEED = 0.4;
 const STARTING_RADIUS = 50;
 const DASH_COOLDOWN = 2500;
 const DASH_SPEED = 1.75;
-
-
 
 class Player {
   constructor(x, y, radius, color, Left, Right, Up, Down, Dash, speed, Number) {
@@ -353,6 +352,7 @@ function showTrails() {
     }
   }
 }
+
 
 function draw() {
   //make background a custom color that is a hex color of #582222
